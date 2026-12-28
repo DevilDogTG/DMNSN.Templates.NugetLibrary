@@ -57,5 +57,8 @@ genuinely hard to trace back to its cause.
 
 | Trigger | Published |
 |---|---|
-| Push to `feature/*` or `bugfix/*` | `<Version>-dev.<BUILD_NUMBER>` |
+| Push to `feature/*` or `bugfix/*` | `<Version>-dev.<BUILD_NUMBER>.g<SHA>` |
 | Push of tag `vX.Y.Z` | `<Version>` — the tag must match it, or the build fails |
+
+`<SHA>` is the short commit id. `BUILD_NUMBER` counts per branch, so without it two branches could produce
+the same version, and the feed would keep only the first.

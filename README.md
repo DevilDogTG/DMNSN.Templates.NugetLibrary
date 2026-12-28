@@ -49,8 +49,11 @@ hand per [SemVer](https://semver.org/), and the pipeline derives everything else
 
 | Trigger | Published version |
 |---|---|
-| Push to `feature/*` or `bugfix/*` | `<Version>-dev.<BUILD_NUMBER>` |
+| Push to `feature/*` or `bugfix/*` | `<Version>-dev.<BUILD_NUMBER>.g<SHA>` |
 | Push of tag `vX.Y.Z` | `<Version>` — the tag **must** match it, or the build fails |
+
+`<SHA>` is the short commit id. `BUILD_NUMBER` counts per branch, so without it two branches could produce
+the same version, and the feed would keep only the first.
 
 CI never writes to the repository. There is no version-bump commit, no `[skip ci]` convention, and no
 race between concurrent builds — which also means a scaffolded library needs no credentials beyond a

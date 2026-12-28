@@ -8,7 +8,8 @@
 
 		<!--
 		  The single source of truth for this package's version. Bump it by hand per SemVer.
-		  The pipeline derives everything else: a develop build publishes <Version>-dev.<BUILD_NUMBER>,
+		  The pipeline derives everything else: a develop build publishes
+		  <Version>-dev.<BUILD_NUMBER>.g<SHA>,
 		  and a vX.Y.Z tag build publishes <Version> after asserting the tag matches this value.
 		  CI never edits this file.
 		-->
