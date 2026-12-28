@@ -61,8 +61,8 @@ NuGet API key.
 The feed is two `environment` entries in the scaffolded `cicd/jenkins/Jenkinsfile`:
 
 ```groovy
-NUGET_FEED_URL = 'https://api.nuget.org/v3/index.json'
-NUGET_API_KEY  = credentials('nuget-api-key')
+NUGET_FEED_URL = 'https://api.nuget.org/v3/index.json'   // pipeline-wide
+NUGET_API_KEY = credentials('nuget-api-key')             // in the Publish stage only
 ```
 
 Point them at an internal feed (GitHub Packages, Nexus, Azure Artifacts) by editing those two lines

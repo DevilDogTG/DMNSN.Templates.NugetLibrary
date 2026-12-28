@@ -72,10 +72,10 @@ spec:
         PACKAGE_ID = 'DMNSN.Templates.NugetLibrary'
         ARTIFACT_DIR = 'artifacts'
 
-        // Point these two at an internal feed (GitHub Packages, Nexus, Azure Artifacts) by editing
-        // the URL and creating a matching Jenkins secret-text credential. Nothing else changes.
+        // To use an internal feed (GitHub Packages, Nexus, Azure Artifacts), edit this URL and the
+        // credential id in the Publish stage. The API key is bound there and not here, so restore,
+        // build and test never see it.
         NUGET_FEED_URL = 'https://api.nuget.org/v3/index.json'
-        NUGET_API_KEY = credentials('nuget-api-key')
     }
 
     stages {
@@ -202,6 +202,9 @@ spec:
         }
 
         stage('Publish') {
+            environment {
+                NUGET_API_KEY = credentials('nuget-api-key')
+            }
             steps {
                 // Both jobs' discovery filters are the publish gate - a build only reaches this
                 // stage from a real release tag or develop branch, so there is no in-pipeline
