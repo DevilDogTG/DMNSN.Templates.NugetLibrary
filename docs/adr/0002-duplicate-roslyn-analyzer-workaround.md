@@ -5,6 +5,9 @@
 Accepted — 2026-07-25. **Temporary**: delete the workaround and this ADR's decision once NuGet
 selects a single Roslyn analyzer folder correctly.
 
+Corrected 2026-12-28: how the newest copy is found (see [Decision](#decision)). The first version kept
+two copies when a package did not list its newest folder last.
+
 ## Context
 
 The library in this template did not compile from the CLI. Any use of `[LoggerMessage]` failed with:
@@ -65,9 +68,24 @@ the one being fixed.
 Version comparison uses `$([MSBuild]::VersionGreaterThan(...))` rather than a string or numeric
 compare, because `roslyn4.14` must beat `roslyn4.4`; numerically it would lose.
 
-MSBuild has no `Max()` over items, so the maximum is found by batching the target over the analyzer
-filename (`Outputs="%(_RoslynVersionedAnalyzer.AnalyzerName)"`) and letting a batched `CreateProperty`
-walk that group's versions one at a time.
+MSBuild has no `Max()` over items, so the versions are compared pair by pair. The target is batched over
+each single analyzer (`Outputs="%(_RoslynVersionedAnalyzer.Identity)"`) and removes that analyzer when the
+full, unbatched list holds the same filename in a newer version. The result does not depend on the order
+in which the package lists its folders.
+
+The first version of the target batched over the filename and let a batched `CreateProperty` carry a
+running maximum in a property. That does not work: every task batch starts from the same property state,
+so the property ended up as the last version listed, not the highest. The order 3.11, 4.0, 4.4 gave the
+right result by luck; 4.4, 4.0 and 4.0, 4.14, 4.4 each kept two copies, which brings the errors above back.
+
+With no Roslyn-versioned analyzer at all the target still runs once, with an empty version, and
+`VersionGreaterThan` fails on that (MSB4184). The `Condition` on its first `ItemGroup` prevents it.
+
+The check for a newer copy goes through a property, `_NewerRoslynVersions`, because this csproj is template
+content. `dotnet new` evaluates a `Condition` that holds no `$(...)` by itself: it took
+`'@(_NewerRoslynAnalyzer)' != ''` for a constant, always true, and dropped it from the scaffolded file. That
+library then removed every copy of the generator and failed with CS8795, while the same csproj built fine
+outside the template. A change to this block is only proven by building a scaffolded library.
 
 ### Alternatives rejected
 

@@ -82,33 +82,46 @@
 				<AnalyzerName>%(Filename)%(Extension)</AnalyzerName>
 				<RoslynVersion>$([System.Text.RegularExpressions.Regex]::Match('%(Identity)', '[\\/]roslyn([0-9]+\.[0-9]+)[\\/]').Groups[1].Value)</RoslynVersion>
 			</_RoslynVersionedAnalyzer>
+			<_AllRoslynVersionedAnalyzer Include="@(_RoslynVersionedAnalyzer)" />
 		</ItemGroup>
 	</Target>
 
 	<!--
-	  Outputs="%(...AnalyzerName)" batches this target: it runs once per distinct analyzer
-	  filename, with @(_RoslynVersionedAnalyzer) scoped to that group. Inside, the batched
-	  CreateProperty walks the group's versions one at a time to find the maximum - MSBuild has
-	  no Max() over items, and VersionGreaterThan is used rather than a string or numeric compare
-	  because roslyn4.14 must beat roslyn4.4 (numerically it would lose).
+	  Outputs="%(...Identity)" batches this target: it runs once per analyzer, with
+	  @(_RoslynVersionedAnalyzer) scoped to that one. It removes the analyzer when the full list
+	  (the _All copy, which is not batched) holds the same filename in a newer version. The versions
+	  are compared pair by pair because MSBuild has no Max() over items, and a property does not
+	  carry a running maximum from one task batch to the next. VersionGreaterThan is used rather than
+	  a string or numeric compare because roslyn4.14 must beat roslyn4.4.
 	-->
 	<Target Name="RemoveDuplicateRoslynAnalyzers"
 	        BeforeTargets="CoreCompile"
 	        DependsOnTargets="_CollectRoslynVersionedAnalyzers"
-	        Outputs="%(_RoslynVersionedAnalyzer.AnalyzerName)">
+	        Outputs="%(_RoslynVersionedAnalyzer.Identity)">
 
 		<PropertyGroup>
-			<_MaxRoslynVersion />
+			<_ThisAnalyzerName>%(_RoslynVersionedAnalyzer.AnalyzerName)</_ThisAnalyzerName>
+			<_ThisRoslynVersion>%(_RoslynVersionedAnalyzer.RoslynVersion)</_ThisRoslynVersion>
 		</PropertyGroup>
 
-		<CreateProperty Value="%(_RoslynVersionedAnalyzer.RoslynVersion)"
-		                Condition="'$(_MaxRoslynVersion)' == '' Or $([MSBuild]::VersionGreaterThan('%(_RoslynVersionedAnalyzer.RoslynVersion)', '$(_MaxRoslynVersion)'))">
-			<Output TaskParameter="Value" PropertyName="_MaxRoslynVersion" />
-		</CreateProperty>
+		<!-- With no such analyzer the target still runs once, with an empty version. -->
+		<ItemGroup Condition="'$(_ThisRoslynVersion)' != ''">
+			<_NewerRoslynAnalyzer Remove="@(_NewerRoslynAnalyzer)" />
+			<_NewerRoslynAnalyzer Include="@(_AllRoslynVersionedAnalyzer)"
+			                      Condition="'%(AnalyzerName)' == '$(_ThisAnalyzerName)' And $([MSBuild]::VersionGreaterThan('%(RoslynVersion)', '$(_ThisRoslynVersion)'))" />
+		</ItemGroup>
 
-		<ItemGroup>
-			<Analyzer Remove="@(_RoslynVersionedAnalyzer)"
-			          Condition="$([MSBuild]::VersionLessThan('%(_RoslynVersionedAnalyzer.RoslynVersion)', '$(_MaxRoslynVersion)'))" />
+		<!--
+		  Through a property on purpose. `dotnet new` evaluates a Condition that holds no $(...) by
+		  itself and drops it from the scaffolded file, so a test on the item list directly would
+		  remove every copy.
+		-->
+		<PropertyGroup>
+			<_NewerRoslynVersions>@(_NewerRoslynAnalyzer->'%(RoslynVersion)')</_NewerRoslynVersions>
+		</PropertyGroup>
+
+		<ItemGroup Condition="'$(_NewerRoslynVersions)' != ''">
+			<Analyzer Remove="@(_RoslynVersionedAnalyzer)" />
 		</ItemGroup>
 	</Target>
 
