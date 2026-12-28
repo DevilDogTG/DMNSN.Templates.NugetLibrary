@@ -71,7 +71,6 @@ spec:
         ARTIFACT_DIR = 'artifacts'
 
         NUGET_FEED_URL = 'https://api.nuget.org/v3/index.json'
-        NUGET_API_KEY = credentials('nuget-api-key')
     }
 
     stages {
@@ -227,6 +226,11 @@ spec:
         }
 
         stage('Publish') {
+            environment {
+                // Bound here and not pipeline-wide, so the scaffolded build and tests of the Smoke
+                // stage never see it.
+                NUGET_API_KEY = credentials('nuget-api-key')
+            }
             steps {
                 sh '''
                     set -eu
