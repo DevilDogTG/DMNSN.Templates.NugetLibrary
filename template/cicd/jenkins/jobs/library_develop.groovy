@@ -41,10 +41,10 @@ multibranchPipelineJob('DMNSN/Libraries/DMNSN.Templates.NugetLibrary/develop') {
                     credentialsId('github-pat')
 
                     traits {
-                        // strategyId(1) skips branches that are also open as a PR, avoiding
-                        // building the same commit twice under two names.
+                        // strategyId(3) = all branches. Not 1, which leaves out a branch that has an
+                        // open PR: this job discovers no PRs, so such a branch would stop building.
                         gitHubBranchDiscovery {
-                            strategyId(1)
+                            strategyId(3)
                         }
                         headRegexFilter {
                             // Unscoped is correct for a single-component repo. If this repo ever
