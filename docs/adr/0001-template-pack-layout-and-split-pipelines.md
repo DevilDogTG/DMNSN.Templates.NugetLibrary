@@ -61,7 +61,7 @@ scaffolded into each new library.
 A template pack is a zip of files, so `dotnet build` and `dotnet test` are meaningless on it. One
 file serving both roles would need a guard on every stage, and developers would inherit a pipeline
 polluted with logic about publishing templates. The two share conventions (inline pod agent,
-`-dev.<BUILD_NUMBER>` versioning, tag-vs-branch build kinds, feed env vars), which are cheap to
+`-dev.<BUILD_NUMBER>.g<SHA>` versioning, tag-vs-branch build kinds, feed env vars), which are cheap to
 repeat across two short files.
 
 The pack pipeline does have a test stage, but it tests the **scaffolded output**: install the pack,
@@ -85,8 +85,12 @@ template, `docker-builder`, containing only a kaniko container — nothing could
 ### 5. CI never writes to the repository
 
 `<Version>` in the library csproj is the single source of truth. A develop build publishes
-`<Version>-dev.<BUILD_NUMBER>`; a `vX.Y.Z` tag build publishes `<Version>` after asserting the tag
+`<Version>-dev.<BUILD_NUMBER>.g<SHA>`; a `vX.Y.Z` tag build publishes `<Version>` after asserting the tag
 matches it, and fails loudly otherwise.
+
+Changed 2026-12-28: `.g<SHA>`, the short commit id, was added. In a multibranch job `BUILD_NUMBER` counts
+per branch, so two branches could both produce `1.0.0-dev.1`; the feed kept the first, and
+`--skip-duplicate` dropped the second while the build stayed green.
 
 Rejected: querying the feed for the highest `-dev.N`, incrementing, and committing the bump back to
 the branch. That needs a write-capable PAT, a `[skip ci]` convention to avoid trigger loops, and it

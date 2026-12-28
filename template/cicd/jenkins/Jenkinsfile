@@ -105,6 +105,11 @@ spec:
                         error("Could not read <Version> from ${env.PROJECT_PATH}.")
                     }
 
+                    env.GIT_SHORT_SHA = sh(
+                        script: 'git rev-parse --short=8 HEAD',
+                        returnStdout: true
+                    ).trim()
+
                     // Check TAG_NAME first: some plugin versions also populate BRANCH_NAME with the
                     // tag ref name on tag builds.
                     if (env.TAG_NAME) {
@@ -124,15 +129,14 @@ spec:
                         env.PACKAGE_VERSION = tagVersion
                     } else if (env.BRANCH_NAME) {
                         env.BUILD_KIND = 'develop'
-                        env.PACKAGE_VERSION = "${env.BASE_VERSION}-dev.${env.BUILD_NUMBER}"
+                        // BUILD_NUMBER counts per branch job, so two branches can reach the same number and
+                        // --skip-duplicate would silently drop the second package. The commit makes the version
+                        // unique. The 'g' keeps the identifier valid: SemVer forbids an all-digit one that
+                        // starts with 0.
+                        env.PACKAGE_VERSION = "${env.BASE_VERSION}-dev.${env.BUILD_NUMBER}.g${env.GIT_SHORT_SHA}"
                     } else {
                         error('Neither TAG_NAME nor BRANCH_NAME is set - this Jenkinsfile expects to run under a Multibranch tag or branch source.')
                     }
-
-                    env.GIT_SHORT_SHA = sh(
-                        script: 'git rev-parse --short=8 HEAD',
-                        returnStdout: true
-                    ).trim()
 
                     currentBuild.displayName =
                         "#${env.BUILD_NUMBER} ${env.BUILD_KIND} ${env.PACKAGE_VERSION} ${env.GIT_SHORT_SHA}"
