@@ -96,7 +96,7 @@ as providers are added.
 dotnet pack DMNSN.Templates.NugetLibrary.Template.csproj -c Release
 
 # install the local build and scaffold into a scratch dir (.scaffold-test/ is gitignored)
-dotnet new install ./bin/Release/DMNSN.Templates.NugetLibrary.1.0.0.nupkg
+dotnet new install ./bin/Release/DMNSN.Templates.NugetLibrary.1.0.1.nupkg
 dotnet new dmnsn-lib -n Acme.Widgets -o .scaffold-test/acme
 
 dotnet build .scaffold-test/acme

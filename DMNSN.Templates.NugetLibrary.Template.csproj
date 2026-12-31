@@ -10,7 +10,7 @@
 	<PropertyGroup>
 		<PackageId>DMNSN.Templates.NugetLibrary</PackageId>
 		<PackageType>Template</PackageType>
-		<Version>1.0.0</Version>
+		<Version>1.0.1</Version>
 		<Title>DMNSN NuGet Library Template</Title>
 		<Description>dotnet new template for a DMNSN class library laid out for NuGet publication: src/, test/ (xUnit v3) and cicd/ with a ready-to-edit Jenkins pipeline.</Description>
 		<Authors>DevilDogTG</Authors>
